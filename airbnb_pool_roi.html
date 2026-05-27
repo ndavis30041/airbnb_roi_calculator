@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Airbnb Rental & Pool ROI Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F7F5F0;
+      --surface: #FFFFFF;
+      --border: #E2DDD6;
+      --text: #1A1814;
+      --muted: #7A7570;
+      --accent: #1D6A4A;
+      --accent-light: #E6F2EC;
+      --danger: #A32D2D;
+      --danger-light: #FCEBEB;
+      --gold: #B07D2A;
+      --gold-light: #FBF4E6;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    header {
+      max-width: 760px;
+      margin: 0 auto 2.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+    }
+
+    header h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      font-weight: 400;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    header p {
+      margin-top: 0.5rem;
+      font-size: 15px;
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    .container { max-width: 760px; margin: 0 auto; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+
+    .field label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .field input {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      width: 100%;
+      transition: border-color 0.15s;
+      outline: none;
+    }
+
+    .field input:focus { border-color: var(--accent); background: #fff; }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      color: #fff;
+      background: var(--text);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 0.5rem;
+      letter-spacing: 0.01em;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn:hover { background: #333; }
+    .btn:active { transform: scale(0.99); }
+
+    .results { display: none; margin-top: 1.5rem; }
+    .results.visible { display: block; }
+
+    .results-heading {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.4rem;
+      font-weight: 400;
+      color: var(--text);
+      margin-bottom: 1rem;
+      padding-top: 0.5rem;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 10px;
+      margin-bottom: 1rem;
+    }
+
+    .metric {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .metric-value {
+      font-size: 1.35rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .metric-value.positive { color: var(--accent); }
+    .metric-value.negative { color: var(--danger); }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 1.25rem 0;
+    }
+
+    .verdict {
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+      font-size: 15px;
+      font-weight: 400;
+      line-height: 1.5;
+      margin-top: 0.5rem;
+    }
+
+    .verdict.yes {
+      background: var(--accent-light);
+      color: var(--accent);
+      border: 1px solid #9ACFB7;
+    }
+
+    .verdict.no {
+      background: var(--danger-light);
+      color: var(--danger);
+      border: 1px solid #F09595;
+    }
+
+    .verdict strong { font-weight: 500; }
+
+    .roi-highlight {
+      background: var(--gold-light);
+      border: 1px solid #D4A84B;
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .roi-highlight .big-num {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2rem;
+      color: var(--gold);
+      line-height: 1.1;
+    }
+
+    .roi-highlight .big-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--gold);
+      opacity: 0.8;
+      margin-bottom: 2px;
+    }
+
+    footer {
+      max-width: 760px;
+      margin: 2rem auto 0;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Rental & Pool ROI<br>Calculator</h1>
+  <p>Estimate your Airbnb income and whether adding a pool pencils out.</p>
+</header>
+
+<div class="container">
+
+  <div class="card">
+    <div class="card-title">Income</div>
+    <div class="input-grid">
+      <div class="field">
+        <label>Avg cost per night ($)</label>
+        <input type="number" id="avg_cost" value="400" min="0">
+      </div>
+      <div class="field">
+        <label>Occupancy rate (%)</label>
+        <input type="number" id="occupancy" value="50" min="0" max="100">
+      </div>
+      <div class="field">
+        <label>Avg stay length (nights)</label>
+        <input type="number" id="stay_length" value="4" min="1">
+      </div>
+      <div class="field">
+        <label>Pool upcharge (%)</label>
+        <input type="number" id="pool_upcharge" value="20" min="0">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Expenses</div>
+    <div class="input-grid">
+      <div class="field">
+        <label>Pool cost ($)</label>
+        <input type="number" id="pool_cost" value="80000" min="0">
+      </div>
+      <div class="field">
+        <label>Cleaning visit cost ($)</label>
+        <input type="number" id="cleaning_cost" value="200" min="0">
+      </div>
+      <div class="field">
+        <label>Property tax ($/yr)</label>
+        <input type="number" id="property_tax" value="1200" min="0">
+      </div>
+      <div class="field">
+        <label>Lawn crew per visit ($)</label>
+        <input type="number" id="lawn_cost" value="45" min="0">
+      </div>
+      <div class="field">
+        <label>Lawn visits per year</label>
+        <input type="number" id="lawn_visits" value="25" min="0">
+      </div>
+      <div class="field">
+        <label>Years to depreciate pool</label>
+        <input type="number" id="depreciate" value="15" min="1">
+      </div>
+      <div class="field">
+        <label>Personal taxes paid ($/yr)</label>
+        <input type="number" id="personal_tax" value="30000" min="0">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Utilities & Insurance</div>
+    <div class="input-grid">
+      <div class="field">
+        <label>Electric ($/yr)</label>
+        <input type="number" id="electric" value="2400" min="0">
+      </div>
+      <div class="field">
+        <label>Water ($/yr)</label>
+        <input type="number" id="water" value="480" min="0">
+      </div>
+      <div class="field">
+        <label>Trash ($/yr)</label>
+        <input type="number" id="trash" value="240" min="0">
+      </div>
+      <div class="field">
+        <label>Insurance ($/yr)</label>
+        <input type="number" id="insurance" value="5000" min="0">
+      </div>
+      <div class="field">
+        <label>Misc maintenance ($/yr)</label>
+        <input type="number" id="misc" value="2000" min="0">
+      </div>
+      <div class="field">
+        <label>Pool extra water ($/yr)</label>
+        <input type="number" id="pool_water" value="720" min="0">
+      </div>
+      <div class="field">
+        <label>Pool insurance increase (%)</label>
+        <input type="number" id="pool_ins" value="20" min="0">
+      </div>
+    </div>
+  </div>
+
+  <button class="btn" onclick="calculate()">Calculate ROI</button>
+
+  <div class="results" id="results">
+
+    <p class="results-heading">Baseline — no pool</p>
+    <div class="metric-grid">
+      <div class="metric">
+        <div class="metric-label">Gross revenue</div>
+        <div class="metric-value" id="r_gross"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Total expenses</div>
+        <div class="metric-value" id="r_expense"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Net income</div>
+        <div class="metric-value" id="r_net"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Cleaning visits/yr</div>
+        <div class="metric-value" id="r_visits"></div>
+      </div>
+    </div>
+
+    <hr class="divider">
+    <p class="results-heading">With pool</p>
+    <div class="metric-grid">
+      <div class="metric">
+        <div class="metric-label">New revenue</div>
+        <div class="metric-value" id="p_revenue"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">New expenses</div>
+        <div class="metric-value" id="p_expense"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">New net income</div>
+        <div class="metric-value" id="p_net"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Yearly depreciation</div>
+        <div class="metric-value" id="p_deprec"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Tax offset (est.)</div>
+        <div class="metric-value" id="p_taxoffset"></div>
+      </div>
+    </div>
+
+    <hr class="divider">
+    <p class="results-heading">Pool ROI summary</p>
+
+    <div class="roi-highlight">
+      <div>
+        <div class="big-label">Cash-on-cash ROI</div>
+        <div class="big-num" id="roi_pct"></div>
+      </div>
+      <div>
+        <div class="big-label">Payback period</div>
+        <div class="big-num" id="roi_payback"></div>
+      </div>
+      <div>
+        <div class="big-label">Extra annual profit</div>
+        <div class="big-num" id="roi_gain"></div>
+      </div>
+    </div>
+
+    <div class="verdict" id="verdict"></div>
+  </div>
+
+</div>
+
+<footer>
+  <p>This calculator is for estimation purposes only and does not constitute financial advice.<br>Consult a CPA or financial advisor before making investment decisions.</p>
+</footer>
+
+<script>
+  function fmt(n) {
+    return '$' + Math.round(n).toLocaleString();
+  }
+
+  function calculate() {
+    const avg_cost      = +document.getElementById('avg_cost').value;
+    const occupancy     = +document.getElementById('occupancy').value / 100;
+    const stay_length   = +document.getElementById('stay_length').value;
+    const pool_upcharge = +document.getElementById('pool_upcharge').value / 100;
+    const pool_cost     = +document.getElementById('pool_cost').value;
+    const cleaning_cost = +document.getElementById('cleaning_cost').value;
+    const property_tax  = +document.getElementById('property_tax').value;
+    const lawn_cost     = +document.getElementById('lawn_cost').value;
+    const lawn_visits   = +document.getElementById('lawn_visits').value;
+    const depreciate    = +document.getElementById('depreciate').value;
+    const personal_tax  = +document.getElementById('personal_tax').value;
+    const electric      = +document.getElementById('electric').value;
+    const water         = +document.getElementById('water').value;
+    const trash         = +document.getElementById('trash').value;
+    const insurance     = +document.getElementById('insurance').value;
+    const misc          = +document.getElementById('misc').value;
+    const pool_water    = +document.getElementById('pool_water').value;
+    const pool_ins_pct  = +document.getElementById('pool_ins').value / 100;
+
+    const total_cleaning_visits = 365 * occupancy / stay_length;
+    const yearly_gross_revenue  = 365 * occupancy * avg_cost;
+
+    const yearly_utilities = electric + water + trash + insurance + misc
+      + property_tax + (lawn_cost * lawn_visits) + personal_tax;
+    const cleaning_cost_yearly = cleaning_cost * total_cleaning_visits;
+    const total_expense        = yearly_utilities + cleaning_cost_yearly;
+    const taxable_income       = yearly_gross_revenue - total_expense;
+
+    const new_revenue         = yearly_gross_revenue * (1 + pool_upcharge);
+    const yearly_depreciation = pool_cost / depreciate;
+    const pool_extra_ins      = pool_ins_pct * insurance;
+    const new_total_expense   = total_expense + pool_extra_ins + pool_water + yearly_depreciation;
+    const personal_tax_offset = personal_tax - yearly_depreciation;
+    const new_net             = new_revenue - new_total_expense;
+    const annual_net_gain     = new_net - taxable_income;
+    const cash_roi            = (annual_net_gain / pool_cost) * 100;
+    const payback             = annual_net_gain > 0 ? pool_cost / annual_net_gain : Infinity;
+
+    document.getElementById('r_gross').textContent   = fmt(yearly_gross_revenue);
+    document.getElementById('r_expense').textContent = fmt(total_expense);
+    const rNet = document.getElementById('r_net');
+    rNet.textContent = fmt(taxable_income);
+    rNet.className = 'metric-value ' + (taxable_income >= 0 ? 'positive' : 'negative');
+    document.getElementById('r_visits').textContent  = Math.round(total_cleaning_visits);
+
+    document.getElementById('p_revenue').textContent   = fmt(new_revenue);
+    document.getElementById('p_expense').textContent   = fmt(new_total_expense);
+    const pNet = document.getElementById('p_net');
+    pNet.textContent = fmt(new_net);
+    pNet.className = 'metric-value ' + (new_net >= 0 ? 'positive' : 'negative');
+    document.getElementById('p_deprec').textContent    = fmt(yearly_depreciation);
+    document.getElementById('p_taxoffset').textContent = fmt(personal_tax_offset);
+
+    document.getElementById('roi_pct').textContent     = cash_roi.toFixed(1) + '%';
+    document.getElementById('roi_payback').textContent = payback === Infinity ? 'Never' : payback.toFixed(1) + ' yrs';
+    document.getElementById('roi_gain').textContent    = fmt(annual_net_gain);
+
+    const verdict = document.getElementById('verdict');
+    if (annual_net_gain > 0) {
+      verdict.className = 'verdict yes';
+      verdict.innerHTML = '<strong>✓ Pool is worth putting in.</strong> At a ' + cash_roi.toFixed(1) + '% cash-on-cash return, you recover your investment in ' + payback.toFixed(1) + ' years.';
+    } else {
+      verdict.className = 'verdict no';
+      verdict.innerHTML = '<strong>✗ Pool does not pay off under these assumptions.</strong> Try increasing the upcharge percentage or reducing the pool cost.';
+    }
+
+    document.getElementById('results').className = 'results visible';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+</script>
+
+</body>
+</html>
